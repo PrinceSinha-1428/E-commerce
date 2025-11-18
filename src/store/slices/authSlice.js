@@ -79,13 +79,43 @@ export const forgotPassword = createAsyncThunk(
   }
 );
 export const resetPassword = createAsyncThunk(
-  "auth/forgotPassword",
-  async (email, thunkAPI) => {
+  "auth/resetPassword",
+  async ({token, password, confirmPassword }, thunkAPI) => {
     try {
-      const response = await axiosInstance.post("auth/password/forgot?frontendUrl=http://localhost:5173", email);
+      const response = await axiosInstance.post(`auth/password/reset/${token}`, { password, confirmPassword });
       if(response.data.success){
         toast.success(response.data.message);
-        return null;
+        return response.data.user;
+      }
+    } catch (error) {
+      toast.error(error.response.data.message);
+      return thunkAPI.rejectWithValue(error.response.data.message);
+    }
+  }
+);
+export const updateProfile = createAsyncThunk(
+  "auth/profile/update",
+  async (data, thunkAPI) => {
+    try {
+      const response = await axiosInstance.post("auth/profile/update", data);
+      if(response.data.success){
+        toast.success(response.data.message);
+        return response.data.user;
+      }
+    } catch (error) {
+      toast.error(error.response.data.message);
+      return thunkAPI.rejectWithValue(error.response.data.message);
+    }
+  }
+);
+export const updatePassword = createAsyncThunk(
+  "auth/password/update",
+  async (data, thunkAPI) => {
+    try {
+      const response = await axiosInstance.post("auth/password/update", data);
+      if(response.data.success){
+        toast.success(response.data.message);
+        return response.data.user;
       }
     } catch (error) {
       toast.error(error.response.data.message);
@@ -105,7 +135,85 @@ const authSlice = createSlice({
     isRequestingForToken: false,
     isCheckingAuth: true,
   },
-  extraReducers: (builder) => {},
+  extraReducers: (builder) => {
+    builder
+    .addCase(register.pending, (state) => {
+      state.isSigningUp = true;
+    })
+    .addCase(register.fulfilled, (state, action) => {
+      state.isSigningUp = false;
+      state.authUser = action.payload;
+    })
+    .addCase(register.rejected, (state) => {
+      state.isSigningUp = false; 
+    })
+    .addCase(login.pending, (state) => {
+      state.isLoggingIn = true;
+    })
+    .addCase(login.fulfilled, (state, action) => {
+      state.isLoggingIn = false;
+      state.authUser = action.payload;
+    })
+    .addCase(login.rejected, (state) => {
+      state.isLoggingIn = false; 
+    })
+    .addCase(getUser.pending, (state, action) => {
+      state.isCheckingAuth = true;
+      state.authUser = null;
+    })
+    .addCase(getUser.fulfilled, (state, action) => {
+      state.isCheckingAuth = false;
+      state.authUser = action.payload;
+    })
+    .addCase(getUser.rejected, (state, action) => {
+      state.isCheckingAuth = false;
+      state.authUser = null;
+    })
+    .addCase(logout.fulfilled, (state, action) => {
+      state.authUser = {};
+    })
+    .addCase(logout.rejected, (state, action) => {
+      state.authUser = state.authUser;
+    })
+    .addCase(forgotPassword.pending, (state) => {
+      state.isRequestingForToken = true;
+    })
+    .addCase(forgotPassword.fulfilled, (state, action) => {
+      state.isRequestingForToken = false;
+    })
+    .addCase(forgotPassword.rejected, (state) => {
+      state.isRequestingForToken = false;
+    })
+    .addCase(resetPassword.pending, (state) => {
+      state.isUpdatingPassword = true;
+    })
+    .addCase(resetPassword.fulfilled, (state, action) => {
+      state.isUpdatingPassword = false;
+      state.authUser = action.payload;
+    })
+    .addCase(resetPassword.rejected, (state) => {
+      state.isUpdatingPassword = false;
+    })
+    .addCase(updatePassword.pending, (state) => {
+      state.isUpdatingPassword = true;
+    })
+    .addCase(updatePassword.fulfilled, (state, action) => {
+      state.isUpdatingPassword = false;
+    })
+    .addCase(updatePassword.rejected, (state) => {
+      state.isUpdatingPassword = false;
+    })
+    .addCase(updateProfile.pending, (state) => {
+      state.isUpdatingProfile = true;
+    })
+    .addCase(updateProfile.fulfilled, (state, action) => {
+      state.isUpdatingProfile = false;
+      state.authUser = action.payload;
+    })
+    .addCase(updateProfile.rejected, (state) => {
+      state.isUpdatingProfile = false;
+    })
+  },
 });
 
 export default authSlice.reducer;
